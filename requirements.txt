@@ -1,0 +1,11 @@
+
+# allin-repocheck-r6-fix (2026-11-15)
+flask-sock
+imageio-ffmpeg
+mutagen
+pystray
+python-vlc
+zstandard
+
+# allin-r6-local (2026-11-15) 运行时注入的内部模块声明
+# r6-local: audio_core
