@@ -1,0 +1,51 @@
+name: selfcheck
+
+# 本仓的最小 CI：clean clone → 装依赖 → 跑本仓自带的无头自检。
+# 由 allin 仓 tools/publish_area_ci.py 生成（2026-11-21）。
+#
+# ⚠ 本仓自检需要 tkinter（业务模块 import 链会引到它）。
+# actions/setup-python 提供的是精简构建，**不含 tkinter**；因此这里改用
+# ubuntu-latest 预装的系统 python3（镜像自带 python3-tk），再建 venv 装依赖。
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  selfcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 系统依赖（tkinter）
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-tk python3-venv
+          python3 -c "import tkinter; print('tkinter', tkinter.TkVersion)"
+      - name: 安装依赖
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --upgrade pip
+          .venv/bin/python -m pip install -r requirements.txt
+      - name: 无头自检
+        run: |
+          set -o pipefail
+          .venv/bin/python -u selfcheck.py 2>&1 | tee "$RUNNER_TEMP/selfcheck.log"
+        env:
+          PYTHONIOENCODING: utf-8
+          SDL_VIDEODRIVER: dummy
+          SDL_AUDIODRIVER: dummy
+      - name: 失败原因
+        if: failure()
+        run: |
+          LOG="$RUNNER_TEMP/selfcheck.log"
+          TAIL=$(tail -6 "$LOG" 2>/dev/null | tr '\n' ' ' | tr -d '\r' | cut -c1-800)
+          echo "::error title=selfcheck 失败::$TAIL"
+          if [ -n "$GITHUB_STEP_SUMMARY" ]; then
+            {
+              echo '### selfcheck 失败输出（末 40 行）'
+              echo '```'
+              tail -40 "$LOG" 2>/dev/null || echo '(无日志)'
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
