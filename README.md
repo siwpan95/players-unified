@@ -101,3 +101,10 @@ daily_player **默认内核已是 PluginPlayer**（`daily_player/kernel.py` 收�
 ✅ **已整合（物理合并）** · ✅ **Phase 1 已完成**。三端源码已复制进本仓库子目录；`MediaItem` 跨端共享契约已落地（`schema/media-item.schema.json`），localplayer / daily_player / PluginPlayer 三端均产出 `MediaItem[]`（PluginPlayer 通过 Cordis 插件 `media-library` 扫描目录 + HTTP `/api/library` 接口）。三端均含 `MediaItem` schema 断言测试（`daily_player/tests`、`localplayer/tests`、`pluginplayer/host-js/plugins/lib`），零三方依赖、直跑真实代码路径。Phase 2 的 `PlayerEngine` 适配器亦已三端落地（`daily_player/player_engine.py`、`localplayer/player_engine.js`、`pluginplayer/host-js/player-engine.mjs`），并各含 `PlayerState` schema 断言测试。Phase 4 的 **S0 + S1 + S3 + S4 已落地并实测通过**：`daily_player/player_engine_rpc.py`（同一 `PlayerEngine` 端口的 PluginPlayer 控制通道适配器）+ `daily_player/kernel.py`（**默认内核切到 PluginPlayer**：内核选择 / 进程托管 / 能力门面，`play.py` 已无 libVLC 专有调用）+ `daily_player/spike_s1.py`（真实播放器尖峰，**18 项断言全绿**，含 S3 全屏 6 项）+ `daily_player/e2e_kernel.py`（门面层端到端 **23/23**）+ `daily_player/spike_panel.py`（形态 A 面板，控制器可无 GUI 回归 14 项）。实测：RPC p50 ≈ 16.65ms、字幕/截图/进度/契约全通，两适配器产出同一个 `PlayerState`；S3 新增控制通道 `app.fullscreen`（真实切换 + 事件广播，`--hidden` 下明确失败），官方 `tools/rpc_client.py` **24/24**；S4 门面单测 44 项 + 真机 E2E 23 项 + GUI 冒烟全过，过程中修掉「事件订阅缺失」「截图同名覆盖」两个真问题。可行性评估见 [docs/phase4-kernel-assessment.md](docs/phase4-kernel-assessment.md)。**Phase 5（统一 Cordis 宿主）的 S5-1/S5-2/S5-3 已落地并实测通过**：`host/` 用 Cordis 把「枚举聚合 + 深链分发 + localplayer 的后端面」收成一棵可插拔插件树（Profile → Bundle → Patch 分层合成 + `--dump-config`）；列表面与 python `media_lib` 逐字段一致（27/27）、聚合与 `launcher` 逐项一致（10/10）、**零依赖手写 RFC6455** 帧级验收 36/36、信令中继与 python `server.py` **跨语言 A/B 对拍逐条一致**（16/16），全程 **116 项断言全绿**（`node host/tests/run-all.mjs`）。对拍过程中**抓出并修掉 `server.py` 一个必崩 bug**（`_last_meta` 局部变量语义 → 任何接收端一连接 `/ws` 就 500）。详见 [ARCHITECTURE.md](ARCHITECTURE.md) §4/§7 与 [host/README.md](host/README.md)。
 
 > 说明：三端语言/宿主不同（Python / JS / C++），整合方式是**物理整合（子目录共存）**而非跨语言源码合并；统一层只共享 schema/契约，各端仍按各自技术栈独立演进。新增的 `host/` 是**编排层**（Node），它消费各端的实现而不替换它们 —— 唯一的例外是 localplayer 的 Flask 后端面（已被宿主同端口覆盖，扩展端零改动），`server.py` 相应降级为「无 Node 时的退路」。
+
+
+## 许可
+
+- MIT，见 [LICENSE](LICENSE)。
+
+<!-- 补写记账：players-unified · 本段由 allin 仓 tools/publish_area_license_fields.py 依据本仓 LICENSE 文件实读补写 -->
